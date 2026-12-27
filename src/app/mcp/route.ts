@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { withImages } from "@/lib/entry-photos";
+import { registerEntryTools } from "@/lib/mcp-entry-tools";
 import { registerPhotoTools } from "@/lib/mcp-photo-tools";
 import { execute, buildPartialUpdate } from "@/lib/db";
 
@@ -322,6 +323,10 @@ function createServer(origin: string) {
       }],
     };
   });
+
+  // ---- Editing entries ----
+
+  registerEntryTools(server);
 
   // ---- Photos ----
 
