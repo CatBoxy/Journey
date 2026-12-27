@@ -1,9 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { withImages } from "@/lib/entry-photos";
+import { registerPhotoTools } from "@/lib/mcp-photo-tools";
 import { execute, buildPartialUpdate } from "@/lib/db";
 
-function createServer() {
+function createServer(origin: string) {
   const server = new McpServer(
     { name: "journey", version: "2.0.0" },
     { capabilities: { logging: {} } }
@@ -265,7 +267,7 @@ function createServer() {
       "SELECT * FROM technique_entries WHERE technique_id = ? ORDER BY created_at DESC",
       [techniqueId]
     );
-    return { content: [{ type: "text", text: JSON.stringify(entries.rows, null, 2) }] };
+    return { content: [{ type: "text", text: JSON.stringify(await withImages("technique", entries.rows), null, 2) }] };
   });
 
   server.registerTool("list_journal_entries_by_item", {
@@ -320,6 +322,10 @@ function createServer() {
       }],
     };
   });
+
+  // ---- Photos ----
+
+  registerPhotoTools(server, origin);
 
   // ---- Projects ----
 
@@ -392,7 +398,7 @@ function createServer() {
       "SELECT * FROM project_entries WHERE project_id = ? ORDER BY created_at DESC",
       [projectId]
     );
-    return { content: [{ type: "text", text: JSON.stringify(entries.rows, null, 2) }] };
+    return { content: [{ type: "text", text: JSON.stringify(await withImages("project", entries.rows), null, 2) }] };
   });
 
   server.registerTool("link_to_project", {
@@ -999,7 +1005,7 @@ function createServer() {
 }
 
 export async function POST(request: Request) {
-  const server = createServer();
+  const server = createServer(new URL(request.url).origin);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
