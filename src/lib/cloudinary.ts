@@ -23,3 +23,33 @@ export async function uploadImage(
 export async function deleteImage(publicId: string) {
   await cloudinary.uploader.destroy(publicId);
 }
+
+/**
+ * Signed parameters for uploading straight from the browser to Cloudinary, so
+ * large photos never pass through a Vercel Function (4.5 MB request limit).
+ * Cloudinary accepts them for one hour.
+ */
+export function signDirectUpload(folder: string) {
+  // Phones send HEIC, which most browsers can't show, so store everything as JPG.
+  const params = { folder, format: "jpg", timestamp: Math.floor(Date.now() / 1000) };
+  return {
+    uploadUrl: cloudinary.utils.api_url("upload", { resource_type: "image" }),
+    fields: {
+      ...params,
+      api_key: process.env.CLOUDINARY_API_KEY!,
+      signature: cloudinary.utils.api_sign_request(params, process.env.CLOUDINARY_API_SECRET!),
+    },
+  };
+}
+
+/** Checks the signature Cloudinary puts on an upload response. */
+export function isUploadResponse(publicId: string, version: number, signature: string): boolean {
+  return signature === cloudinary.utils.api_sign_request(
+    { public_id: publicId, version },
+    process.env.CLOUDINARY_API_SECRET!
+  );
+}
+
+export function jpgUrl(publicId: string, version: number): string {
+  return cloudinary.url(publicId, { version, format: "jpg", secure: true, analytics: false });
+}
